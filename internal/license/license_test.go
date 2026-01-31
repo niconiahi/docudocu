@@ -16,14 +16,14 @@ func TestLicense_Valid(t *testing.T) {
 	os.Setenv("HOME", temp_dir)
 	defer os.Setenv("HOME", original_home)
 
-	error := SaveKey(VALID_KEY)
-	if error != nil {
-		t.Fatalf("save failed: %v", error)
+	err := SaveKey(VALID_KEY)
+	if err != nil {
+		t.Fatalf("save failed: %v", err)
 	}
 
-	error = RequireKey()
-	if error != nil {
-		t.Errorf("expected no error, got %v", error)
+	err = RequireKey()
+	if err != nil {
+		t.Errorf("expected no error, got %v", err)
 	}
 }
 
@@ -33,9 +33,9 @@ func TestLicense_NoLicense(t *testing.T) {
 	os.Setenv("HOME", temp_dir)
 	defer os.Setenv("HOME", original_home)
 
-	error := RequireKey()
-	if error != ErrorNoLicense {
-		t.Errorf("Expected ErrorNoLicense, got: %v", error)
+	err := RequireKey()
+	if err != ErrorNoLicense {
+		t.Errorf("Expected ErrorNoLicense, got: %v", err)
 	}
 }
 
@@ -45,21 +45,21 @@ func TestLicense_InvalidLicense(t *testing.T) {
 	os.Setenv("HOME", temp_dir)
 	defer os.Setenv("HOME", original_home)
 
-	error := SaveKey(INVALID_KEY)
-	if error != nil {
-		t.Fatalf("save failed: %v", error)
+	err := SaveKey(INVALID_KEY)
+	if err != nil {
+		t.Fatalf("save failed: %v", err)
 	}
 
-	error = RequireKey()
-	if error != ErrorNoLicense {
-		t.Fatalf("expected ErrorNoLicense, got: %v", error)
+	err = RequireKey()
+	if err != ErrorNoLicense {
+		t.Fatalf("expected ErrorNoLicense, got: %v", err)
 	}
 }
 
 func TestLicense_ValidKey(t *testing.T) {
-	license, error := DecodeLicense(VALID_KEY)
-	if error != nil {
-		t.Fatalf("expected no error, got %v", error)
+	license, err := DecodeLicense(VALID_KEY)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
 	}
 	if license.Email != "test@example.com" {
 		t.Errorf("expected email test@example.com, got %s", license.Email)
@@ -70,37 +70,37 @@ func TestLicense_ValidKey(t *testing.T) {
 }
 
 func TestLicense_InvalidFormat_NoDot(t *testing.T) {
-	_, error := DecodeLicense("nodothere")
-	if error != ErrorInvalidFormat {
-		t.Errorf("expected ErrorInvalidFormat, got %v", error)
+	_, err := DecodeLicense("nodothere")
+	if err != ErrorInvalidFormat {
+		t.Errorf("expected ErrorInvalidFormat, got %v", err)
 	}
 }
 
 func TestLicense_InvalidFormat_TooManyDots(t *testing.T) {
-	_, error := DecodeLicense("a.b.c")
-	if error != ErrorInvalidFormat {
-		t.Errorf("expected ErrorInvalidFormat, got %v", error)
+	_, err := DecodeLicense("a.b.c")
+	if err != ErrorInvalidFormat {
+		t.Errorf("expected ErrorInvalidFormat, got %v", err)
 	}
 }
 
 func TestLicense_InvalidFormat_BadPayload(t *testing.T) {
-	_, error := DecodeLicense("not-valid-base64!.dGVzdA==")
-	if error != ErrorInvalidFormat {
-		t.Errorf("expected ErrorInvalidFormat, got %v", error)
+	_, err := DecodeLicense("not-valid-base64!.dGVzdA==")
+	if err != ErrorInvalidFormat {
+		t.Errorf("expected ErrorInvalidFormat, got %v", err)
 	}
 }
 
 func TestLicense_InvalidFormat_BadSignature(t *testing.T) {
-	_, error := DecodeLicense("dGVzdA==.not-valid-base64!")
-	if error != ErrorInvalidFormat {
-		t.Errorf("expected ErrorInvalidFormat, got %v", error)
+	_, err := DecodeLicense("dGVzdA==.not-valid-base64!")
+	if err != ErrorInvalidFormat {
+		t.Errorf("expected ErrorInvalidFormat, got %v", err)
 	}
 }
 
 func TestLicense_InvalidSignature(t *testing.T) {
-	_, error := DecodeLicense("eyJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20ifQ==.dGVzdHNpZ25hdHVyZQ==")
-	if error != ErrorInvalidSignature {
-		t.Errorf("expected ErrorInvalidSignature, got %v", error)
+	_, err := DecodeLicense("eyJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20ifQ==.dGVzdHNpZ25hdHVyZQ==")
+	if err != ErrorInvalidSignature {
+		t.Errorf("expected ErrorInvalidSignature, got %v", err)
 	}
 }
 
@@ -110,14 +110,14 @@ func TestLicense_SaveAndLoad(t *testing.T) {
 	os.Setenv("HOME", temp_dir)
 	defer os.Setenv("HOME", original_home)
 
-	error := SaveKey(INVALID_KEY)
-	if error != nil {
-		t.Fatalf("saved failed: %v", error)
+	err := SaveKey(INVALID_KEY)
+	if err != nil {
+		t.Fatalf("saved failed: %v", err)
 	}
 
-	key, error := LoadKey()
-	if error != nil {
-		t.Fatalf("load failed: %v", error)
+	key, err := LoadKey()
+	if err != nil {
+		t.Fatalf("load failed: %v", err)
 	}
 
 	if key != INVALID_KEY {
@@ -131,16 +131,16 @@ func TestLicense_NoFile(t *testing.T) {
 	os.Setenv("HOME", temp_dir)
 	defer os.Setenv("HOME", original_home)
 
-	_, error := LoadKey()
-	if !os.IsNotExist(error) {
-		t.Errorf("expected not to exist error, got %v", error)
+	_, err := LoadKey()
+	if !os.IsNotExist(err) {
+		t.Errorf("expected not to exist error, got %v", err)
 	}
 }
 
 func TestLicense_KeyPath(t *testing.T) {
-	path, error := get_key_path()
-	if error != nil {
-		t.Fatalf("key path failed: %v", error)
+	path, err := get_key_path()
+	if err != nil {
+		t.Fatalf("key path failed: %v", err)
 	}
 
 	base := filepath.Base(path)
@@ -155,14 +155,14 @@ func TestLicense_GetActiveLicense(t *testing.T) {
 	os.Setenv("HOME", temp_dir)
 	defer os.Setenv("HOME", original_home)
 
-	error := SaveKey(VALID_KEY)
-	if error != nil {
-		t.Fatalf("save failed: %v", error)
+	err := SaveKey(VALID_KEY)
+	if err != nil {
+		t.Fatalf("save failed: %v", err)
 	}
 
-	license, error := GetActiveLicense()
-	if error != nil {
-		t.Fatalf("expected to get active license: %v", error)
+	license, err := GetActiveLicense()
+	if err != nil {
+		t.Fatalf("expected to get active license: %v", err)
 	}
 
 	if license.Email != LICENSE_EMAIL {

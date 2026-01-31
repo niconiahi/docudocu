@@ -8,14 +8,14 @@ import (
 )
 
 func License() {
-	lic, error := license.GetActiveLicense()
-	if error != nil {
-		if !os.IsNotExist(error) {
+	lic, err := license.GetActiveLicense()
+	if err != nil {
+		if !os.IsNotExist(err) {
 			fmt.Println("Status: inactive license")
 			fmt.Println("Run 'docudocu activate <license_key>' to activate")
 			return
 		}
-		fmt.Fprintf(os.Stderr, "Error reading license: %v\n", error)
+		fmt.Fprintf(os.Stderr, "Error reading license: %v\n", err)
 		os.Exit(1)
 	}
 	fmt.Println("Status: active license")

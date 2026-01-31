@@ -28,37 +28,37 @@ type License struct {
 }
 
 func get_key_path() (string, error) {
-	home, error := os.UserHomeDir()
-	if error != nil {
-		return "", error
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
 	}
 	return filepath.Join(home, ".docudocu", LICENSE_KEY_BASE), nil
 }
 
 func GetActiveLicense() (*License, error) {
-	key, error := LoadKey()
-	if error != nil {
-		return nil, error
+	key, err := LoadKey()
+	if err != nil {
+		return nil, err
 	}
 	return DecodeLicense(key)
 }
 
 func RequireKey() error {
-	_, error := GetActiveLicense()
-	if error != nil {
+	_, err := GetActiveLicense()
+	if err != nil {
 		return ErrorNoLicense
 	}
 	return nil
 }
 
 func LoadKey() (string, error) {
-	path, error := get_key_path()
-	if error != nil {
-		return "", error
+	path, err := get_key_path()
+	if err != nil {
+		return "", err
 	}
-	content, error := os.ReadFile(path)
-	if error != nil {
-		return "", error
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
 	}
 	return strings.TrimSpace(string(content)), nil
 }
@@ -68,28 +68,28 @@ func DecodeLicense(key string) (*License, error) {
 	if len(parts) != 2 {
 		return nil, ErrorInvalidFormat
 	}
-	payload, error := base64.StdEncoding.DecodeString(parts[0])
-	if error != nil {
+	payload, err := base64.StdEncoding.DecodeString(parts[0])
+	if err != nil {
 		return nil, ErrorInvalidFormat
 	}
-	signature, error := base64.StdEncoding.DecodeString(parts[1])
-	if error != nil {
+	signature, err := base64.StdEncoding.DecodeString(parts[1])
+	if err != nil {
 		return nil, ErrorInvalidFormat
 	}
 	if !ed25519.Verify(PUBLIC_KEY, payload, signature) {
 		return nil, ErrorInvalidSignature
 	}
 	var license License
-	if error := json.Unmarshal(payload, &license); error != nil {
+	if err := json.Unmarshal(payload, &license); err != nil {
 		return nil, ErrorInvalidPayload
 	}
 	return &license, nil
 }
 
 func SaveKey(key string) error {
-	path, error := get_key_path()
-	if error != nil {
-		return error
+	path, err := get_key_path()
+	if err != nil {
+		return err
 	}
 	dir := filepath.Dir(path)
 	if error := os.Mkdir(dir, 0755); error != nil {

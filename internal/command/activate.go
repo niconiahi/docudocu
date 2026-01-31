@@ -14,10 +14,10 @@ func Activate(arguments []string) {
 	}
 
 	key := arguments[0]
-	lic, error := license.DecodeLicense(key)
+	lic, err := license.DecodeLicense(key)
 
-	if error != nil {
-		fmt.Fprintf(os.Stderr, "Invalid license: %v\n", error)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Invalid license: %v\n", err)
 		os.Exit(1)
 	}
 
