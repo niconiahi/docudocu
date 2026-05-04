@@ -7,13 +7,13 @@ import (
 	"github.com/niconiahi/docudocu/internal/license"
 )
 
-func Activate(arguments []string) {
-	if len(arguments) < 1 {
+func Activate(args []string) {
+	if len(args) < 1 {
 		fmt.Fprintln(os.Stderr, "docudocu activate <license_key>")
 		os.Exit(1)
 	}
 
-	key := arguments[0]
+	key := args[0]
 	lic, err := license.DecodeLicense(key)
 
 	if err != nil {

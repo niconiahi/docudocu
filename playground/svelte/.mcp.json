@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "docudocu": {
+      "command": "/Users/niconiahi/Documents/repos/docudocu/docudocu",
+      "args": ["serve"]
+    }
+  }
+}

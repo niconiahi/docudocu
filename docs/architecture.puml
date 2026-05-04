@@ -1,0 +1,337 @@
+@startuml architecture
+
+!theme plain
+skinparam backgroundColor #FEFEFE
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #333333
+skinparam classFontSize 11
+skinparam packageBackgroundColor #F5F5F5
+
+title Docudocu - Complete Architecture Diagram
+
+' ============================================================================
+'                           SHARED KERNEL
+' ============================================================================
+
+package "SHARED KERNEL" #FFFACD {
+
+    class Chunk {
+        + ID : string
+        + TargetID : string
+        + Version : string
+        + FilePath : string
+        + HeadingPath : []string
+        + Anchor : string
+        + Content : string
+        + ContentHash : string
+        + HasCode : bool
+        + TokenCount : int
+    }
+}
+
+' ============================================================================
+'                        ACQUISITION CONTEXT
+' ============================================================================
+
+package "ACQUISITION CONTEXT" #E8F5E9 {
+
+    class Target {
+        + ID : string
+        + Name : string
+        + PackageName : string
+        + GitHubOwner : string
+        + GitHubRepo : string
+        + DocsPath : string
+        + TagPrefix : string
+    }
+
+    class GitHubSource {
+        + Fetch(target, version) : error
+        + Extract(tarball, dest) : error
+        + GetLatestVersion(target) : string
+    }
+
+    class VersionManager {
+        + Save(target, version, metadata)
+        + GetCurrent(target) : string
+        + SetCurrent(target, version)
+        + List(target) : []string
+    }
+
+    class PathManager {
+        + DataDir() : string
+        + TargetDir(target) : string
+        + VersionDir(target, version) : string
+        + IndexDir(target) : string
+        + DBPath() : string
+    }
+
+    class LockfileParser {
+        + ParsePackageJSON(path) : map
+        + ParsePNPMLock(path) : map
+    }
+}
+
+' ============================================================================
+'                          INDEXING CONTEXT
+' ============================================================================
+
+package "INDEXING CONTEXT" #E3F2FD {
+
+    class NormalizedContent {
+        + Content : string
+        + ContentHash : string
+    }
+
+    class Document {
+        + FilePath : string
+        + Blocks : []Block
+    }
+
+    interface Block {
+        + BlockType() : BlockType
+    }
+
+    class HeadingBlock {
+        + Level : int
+        + Text : string
+        + Anchor : string
+        + Path : []string
+    }
+
+    class CodeBlock {
+        + Language : string
+        + Content : string
+    }
+
+    class ParagraphBlock {
+        + Content : string
+    }
+}
+
+' ============================================================================
+'                           SEARCH CONTEXT
+' ============================================================================
+
+package "SEARCH CONTEXT" #FFF3E0 {
+
+    class QueryPreprocessor {
+        + Preprocess(query) : string
+        + CorrectTypos(query) : string
+        + ExpandTerms(query) : []string
+    }
+
+    class Hunspell {
+        + Check(word) : bool
+        + Suggest(word) : []string
+        --
+        (CGO bindings)
+    }
+
+    class WordFormExpander {
+        + Expand(word) : []string
+        --
+        (stemming, conjugation)
+    }
+
+    class BM25Index {
+        - doc_freq : map[string]int
+        - term_freq : map[string]map[string]int
+        - doc_lengths : map[string]int
+        - avg_doc_length : float64
+        - doc_count : int
+        --
+        + Add(chunk_id, content)
+        + Search(query, top_k) : []BM25Result
+        + SearchWithFuzzy(query, top_k) : []BM25Result
+        + CheckTerms(terms) : map[string]bool
+        + Save(path) / Load(path)
+    }
+
+    class VectorIndex {
+        - vectors : map[string][]float32
+        --
+        + Add(chunk_id, vector) : error
+        + Search(query_vector, top_k) : []VectorResult
+        + Save(path) / Load(path)
+    }
+
+    class HybridSearcher {
+        - bm25 : *BM25Index
+        - vector : *VectorIndex
+        - database : *Database
+        - embedder : Embedder
+        --
+        + Search(query, embedding, top_k, alpha) : []SearchResult
+        + SearchQuery(ctx, query, top_k, alpha) : []SearchResult
+    }
+
+    class OllamaClient {
+        - url : string
+        - model : string
+        - timeout : Duration
+        --
+        + Embed(ctx, text) : ([]float32, error)
+        + EmbedBatch(ctx, texts, progress) : ([][]float32, error)
+        + Ping(ctx) : error
+    }
+
+    interface Embedder {
+        + Embed(ctx, text) : ([]float32, error)
+    }
+
+    class SearchResult {
+        + ChunkID : string
+        + Score : float64
+        + Confidence : float64
+        + FilePath : string
+        + HeadingPath : []string
+        + Content : string
+    }
+
+    class BM25Result {
+        + ChunkID : string
+        + Score : float64
+    }
+
+    class VectorResult {
+        + ChunkID : string
+        + Score : float32
+    }
+}
+
+' ============================================================================
+'                         PERSISTENCE CONTEXT
+' ============================================================================
+
+package "PERSISTENCE CONTEXT" #F3E5F5 {
+
+    class Database {
+        - conn : *sql.DB
+        --
+        + SaveChunks(chunks) : error
+        + GetChunk(id) : (*StoredChunk, error)
+        + GetChunkByContentHash(hash) : (*StoredChunk, error)
+        + MarkChunkEmbedded(id) : error
+        + SaveIndexState(state) : error
+    }
+
+    class StoredChunk {
+        + ID : string
+        + TargetID : string
+        + Version : string
+        + FilePath : string
+        + HeadingPath : []string
+        + Content : string
+        + ContentHash : string
+        + EmbeddedAt : *time.Time
+    }
+}
+
+' ============================================================================
+'                        PRESENTATION CONTEXT
+' ============================================================================
+
+package "PRESENTATION CONTEXT" #FFEBEE {
+
+    class Formatter {
+        + FormatContext(results, query, config) : string
+        + FormatForCLI(results) : string
+        + FormatAsJSON(results) : string
+        - truncate_content_safely()
+    }
+
+    class MCPServer {
+        + Run(ctx) : error
+        - handle_initialize()
+        - handle_tools_list()
+        - handle_tools_call()
+    }
+
+    class MCPTools {
+        + docudocu_search
+        + docudocu_get_context
+        + docudocu_list_sources
+        + docudocu_status
+    }
+}
+
+' ============================================================================
+'                       INFRASTRUCTURE CONTEXT
+' ============================================================================
+
+package "INFRASTRUCTURE CONTEXT" #ECEFF1 {
+
+    class License {
+        + Parse(key) : License
+        + Verify(payload, signature) : bool
+        + Save(key) : error
+        + Load() : (string, error)
+        + GetActiveLicense() : (*License, error)
+        + RequireLicense() : error
+    }
+
+    class Commands {
+        + Activate(args)
+        + License()
+        + Update(args)
+        + Index(args)
+        + Query(args)
+        + Status(args)
+        + Serve(args)
+        + Sync(args)
+        + Help()
+    }
+}
+
+' ============================================================================
+'                              RELATIONSHIPS
+' ============================================================================
+
+' Shared Kernel relationships
+Chunk --> Target : belongs to
+
+' Indexing pipeline
+Document o-- Block : contains
+HeadingBlock ..|> Block
+CodeBlock ..|> Block
+ParagraphBlock ..|> Block
+
+' Search relationships
+HybridSearcher --> BM25Index : uses
+HybridSearcher --> VectorIndex : uses
+HybridSearcher --> Database : fetches chunks
+HybridSearcher --> Embedder : embeds queries
+OllamaClient ..|> Embedder : implements
+
+QueryPreprocessor --> Hunspell : uses
+QueryPreprocessor --> WordFormExpander : uses
+
+HybridSearcher --> SearchResult : produces
+BM25Index --> BM25Result : produces
+VectorIndex --> VectorResult : produces
+
+' Persistence relationships
+Database --> StoredChunk : stores/retrieves
+Chunk --> StoredChunk : persisted as
+
+' Presentation relationships
+Formatter --> SearchResult : formats
+MCPServer --> MCPTools : exposes
+MCPTools --> HybridSearcher : calls
+
+' Infrastructure relationships
+Commands --> License : validates
+Commands --> GitHubSource : calls
+Commands --> HybridSearcher : calls
+Commands --> Database : calls
+Commands --> Formatter : calls
+Commands --> MCPServer : starts
+
+' Acquisition relationships
+GitHubSource --> Target : uses
+GitHubSource --> VersionManager : updates
+GitHubSource --> PathManager : uses
+LockfileParser --> Target : resolves
+
+@enduml
